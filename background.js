@@ -32,7 +32,14 @@ function extractWrongQuestionsAndOpenTab() {
   base.setAttribute('href', location.href);
 
   // 在删除非错题前，先按模块统计全部题目的全站正确率，并标记每道题所属模块
-  const targetRateModules = ['言语理解与表达', '判断推理', '资料分析'];
+  const targetRateModules = [
+    '政治理论',
+    '常识判断',
+    '言语理解与表达',
+    '数量关系',
+    '判断推理',
+    '资料分析',
+  ];
   const allKnownModules = [
     '政治理论',
     '常识判断',
@@ -83,7 +90,12 @@ function extractWrongQuestionsAndOpenTab() {
 
   const allQuestionRateStats = {};
   targetRateModules.forEach((m) => {
-    allQuestionRateStats[m] = { ge80: 0, mid60to80: 0, lt60: 0, total: 0 };
+    allQuestionRateStats[m] = {
+      ge60: 0,
+      mid55to60: 0,
+      lt55: 0,
+      total: 0,
+    };
   });
 
   // 仅保留错题对应的 app-ti
@@ -111,12 +123,12 @@ function extractWrongQuestionsAndOpenTab() {
         const rate = parseFloat(match[1]);
         if (!Number.isNaN(rate)) {
           allQuestionRateStats[currentModule].total += 1;
-          if (rate >= 80) {
-            allQuestionRateStats[currentModule].ge80 += 1;
-          } else if (rate >= 60) {
-            allQuestionRateStats[currentModule].mid60to80 += 1;
+          if (rate >= 60) {
+            allQuestionRateStats[currentModule].ge60 += 1;
+          } else if (rate >= 55) {
+            allQuestionRateStats[currentModule].mid55to60 += 1;
           } else {
-            allQuestionRateStats[currentModule].lt60 += 1;
+            allQuestionRateStats[currentModule].lt55 += 1;
           }
         }
       }
@@ -470,6 +482,14 @@ function extractWrongQuestionsAndOpenTab() {
       text-align: left;
       font-weight: 700;
     }
+    .wrongbook-rate-table tfoot td {
+      background: var(--color-bg-body, #f6f8fb);
+      font-weight: 700;
+    }
+    .wrongbook-rate-table .wrongbook-rate-summary-row td {
+      text-align: left;
+      color: var(--color-text-blue, #2e62f5);
+    }
     .wrongbook-answer-card-close {
       border: 1px solid var(--color-border-section, #dfe3ec);
       background: var(--color-bg-body, #f6f8fb);
@@ -552,34 +572,71 @@ function extractWrongQuestionsAndOpenTab() {
       });
 
       const rateStats = ${JSON.stringify(allQuestionRateStats)};
-      const targetModules = ["言语理解与表达", "判断推理", "资料分析"];
+      const targetModules = [
+        "政治理论",
+        "常识判断",
+        "言语理解与表达",
+        "数量关系",
+        "判断推理",
+        "资料分析"
+      ];
+      let sumGe60 = 0;
+      let sumMid55to60 = 0;
+      let sumLt55 = 0;
+      let sumTotal = 0;
       const rateTableRows = targetModules
         .map((modName) => {
-          const s = rateStats[modName] || { ge80: 0, mid60to80: 0, lt60: 0, total: 0 };
+          const s = rateStats[modName] || {
+            ge60: 0,
+            mid55to60: 0,
+            lt55: 0,
+            total: 0
+          };
+          sumGe60 += s.ge60;
+          sumMid55to60 += s.mid55to60;
+          sumLt55 += s.lt55;
+          sumTotal += s.total;
           return (
             "<tr>" +
             "<td>" + modName + "</td>" +
-            "<td>" + s.ge80 + "</td>" +
-            "<td>" + s.mid60to80 + "</td>" +
-            "<td>" + s.lt60 + "</td>" +
+            "<td>" + s.ge60 + "</td>" +
+            "<td>" + s.mid55to60 + "</td>" +
+            "<td>" + s.lt55 + "</td>" +
             "<td>" + s.total + "</td>" +
             "</tr>"
           );
         })
         .join("");
 
+      const ge60Total = sumGe60;
+      const ge60Ratio = sumTotal > 0 ? ((ge60Total / sumTotal) * 100).toFixed(1) + "%" : "0.0%";
+      const ge55Total = sumGe60 + sumMid55to60;
+      const ge55Ratio = sumTotal > 0 ? ((ge55Total / sumTotal) * 100).toFixed(1) + "%" : "0.0%";
+
       const rateTableHtml =
         '<table class="wrongbook-rate-table">' +
         '  <thead>' +
         '    <tr>' +
         '      <th>模块（全部题目）</th>' +
-        '      <th>≥80%</th>' +
-        '      <th>60-80%</th>' +
-        '      <th>&lt;60%</th>' +
+        '      <th>≥60%</th>' +
+        '      <th>55-60%</th>' +
+        '      <th>&lt;55%</th>' +
         '      <th>合计</th>' +
         '    </tr>' +
         '  </thead>' +
         '  <tbody>' + rateTableRows + '</tbody>' +
+        '  <tfoot>' +
+        '    <tr>' +
+        '      <td>汇总</td>' +
+        '      <td>' + sumGe60 + '</td>' +
+        '      <td>' + sumMid55to60 + '</td>' +
+        '      <td>' + sumLt55 + '</td>' +
+        '      <td>' + sumTotal + '</td>' +
+        '    </tr>' +
+        '    <tr class="wrongbook-rate-summary-row">' +
+        '      <td colspan="5">≥60%正确率：' + ge60Total + ' / ' + sumTotal + '（占比 ' + ge60Ratio + '） &nbsp;|&nbsp; ≥55%正确率：' + ge55Total + ' / ' + sumTotal + '（占比 ' + ge55Ratio + '）</td>' +
+        '    </tr>' +
+        '  </tfoot>' +
         '</table>';
 
       const moduleGroups = [];
