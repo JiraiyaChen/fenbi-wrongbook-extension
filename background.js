@@ -91,9 +91,8 @@ function extractWrongQuestionsAndOpenTab() {
   const allQuestionRateStats = {};
   targetRateModules.forEach((m) => {
     allQuestionRateStats[m] = {
-      ge60: 0,
-      mid55to60: 0,
-      lt55: 0,
+      ge50: 0,
+      lt50: 0,
       total: 0,
     };
   });
@@ -123,12 +122,10 @@ function extractWrongQuestionsAndOpenTab() {
         const rate = parseFloat(match[1]);
         if (!Number.isNaN(rate)) {
           allQuestionRateStats[currentModule].total += 1;
-          if (rate >= 60) {
-            allQuestionRateStats[currentModule].ge60 += 1;
-          } else if (rate >= 55) {
-            allQuestionRateStats[currentModule].mid55to60 += 1;
+          if (rate >= 50) {
+            allQuestionRateStats[currentModule].ge50 += 1;
           } else {
-            allQuestionRateStats[currentModule].lt55 += 1;
+            allQuestionRateStats[currentModule].lt50 += 1;
           }
         }
       }
@@ -580,47 +577,39 @@ function extractWrongQuestionsAndOpenTab() {
         "判断推理",
         "资料分析"
       ];
-      let sumGe60 = 0;
-      let sumMid55to60 = 0;
-      let sumLt55 = 0;
+      let sumGe50 = 0;
+      let sumLt50 = 0;
       let sumTotal = 0;
       const rateTableRows = targetModules
         .map((modName) => {
           const s = rateStats[modName] || {
-            ge60: 0,
-            mid55to60: 0,
-            lt55: 0,
+            ge50: 0,
+            lt50: 0,
             total: 0
           };
-          sumGe60 += s.ge60;
-          sumMid55to60 += s.mid55to60;
-          sumLt55 += s.lt55;
+          sumGe50 += s.ge50;
+          sumLt50 += s.lt50;
           sumTotal += s.total;
           return (
             "<tr>" +
             "<td>" + modName + "</td>" +
-            "<td>" + s.ge60 + "</td>" +
-            "<td>" + s.mid55to60 + "</td>" +
-            "<td>" + s.lt55 + "</td>" +
+            "<td>" + s.ge50 + "</td>" +
+            "<td>" + s.lt50 + "</td>" +
             "<td>" + s.total + "</td>" +
             "</tr>"
           );
         })
         .join("");
 
-      const ge60Total = sumGe60;
-      const ge60Ratio = sumTotal > 0 ? ((ge60Total / sumTotal) * 100).toFixed(1) + "%" : "0.0%";
-      const ge55Total = sumGe60 + sumMid55to60;
-      const ge55Ratio = sumTotal > 0 ? ((ge55Total / sumTotal) * 100).toFixed(1) + "%" : "0.0%";
+      const ge50Ratio = sumTotal > 0 ? ((sumGe50 / sumTotal) * 100).toFixed(1) + "%" : "0.0%";
 
       const rateTableHtml =
         '<table class="wrongbook-rate-table">' +
         '  <thead>' +
         '    <tr>' +
         '      <th>模块（全部题目）</th>' +
-        '      <th>≥60%</th>' +
-        '      <th>55-60%</th>' +
-        '      <th>&lt;55%</th>' +
+        '      <th>≥50%</th>' +
+        '      <th>&lt;50%</th>' +
         '      <th>合计</th>' +
         '    </tr>' +
         '  </thead>' +
@@ -628,13 +617,12 @@ function extractWrongQuestionsAndOpenTab() {
         '  <tfoot>' +
         '    <tr>' +
         '      <td>汇总</td>' +
-        '      <td>' + sumGe60 + '</td>' +
-        '      <td>' + sumMid55to60 + '</td>' +
-        '      <td>' + sumLt55 + '</td>' +
+        '      <td>' + sumGe50 + '</td>' +
+        '      <td>' + sumLt50 + '</td>' +
         '      <td>' + sumTotal + '</td>' +
         '    </tr>' +
         '    <tr class="wrongbook-rate-summary-row">' +
-        '      <td colspan="5">≥60%正确率：' + ge60Total + ' / ' + sumTotal + '（占比 ' + ge60Ratio + '） &nbsp;|&nbsp; ≥55%正确率：' + ge55Total + ' / ' + sumTotal + '（占比 ' + ge55Ratio + '）</td>' +
+        '      <td colspan="4">≥50%正确率：' + sumGe50 + ' / ' + sumTotal + '（占比 ' + ge50Ratio + '）</td>' +
         '    </tr>' +
         '  </tfoot>' +
         '</table>';
